@@ -1,0 +1,45 @@
+{
+    "dataset": "ITI Student Dropout Synthetic Dataset",
+    "dataset_rows": 7000,
+    "input_feature_count": 22,
+    "categorical_feature_count": 11,
+    "numeric_feature_count": 11,
+    "target_column": "dropout",
+    "target_mapping": {
+        "No": 0,
+        "Yes": 1
+    },
+    "dropout_prevalence": 0.42857142857142855,
+    "split": {
+        "train_rows": 4900,
+        "validation_rows": 1050,
+        "test_rows": 1050,
+        "random_state": 42
+    },
+    "threshold_selection": "Maximum F1 on validation split",
+    "selected_threshold": 0.35209304094314575,
+    "test_metrics": {
+        "accuracy": 0.9428571428571428,
+        "precision_dropout": 0.9028925619834711,
+        "recall_dropout": 0.9711111111111111,
+        "f1_dropout": 0.9357601713062098,
+        "roc_auc": 0.9919962962962963,
+        "pr_auc_average_precision": 0.9895564502344776
+    },
+    "confusion_matrix_labels": [
+        "No Dropout",
+        "Dropout"
+    ],
+    "confusion_matrix": [
+        [
+            553,
+            47
+        ],
+        [
+            13,
+            437
+        ]
+    ],
+    "synthetic_data_warning": "This dataset is synthetic. Test performance measures generalisation within generated data, not real-world performance.",
+    "feature_interpretation_warning": "test_scores_avg is documented as average test scores; do not claim it is a formative quiz score without further evidence."
+}
