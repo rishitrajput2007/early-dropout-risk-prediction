@@ -37,6 +37,44 @@ The system uses an **XGBoost classification model** to predict the probability o
 | ℹ️ Project Information | View dataset details, methodology and project limitations. |
 
 ---
+---
+
+## 📸 Application Screenshots
+
+### 1. Dashboard
+
+The dashboard provides an overview of the dataset, student outcomes and key statistics.
+
+![Dashboard](screenshots/dashboard-1.png)
+
+### 2. Individual Prediction
+
+Enter individual student details to estimate dropout probability and view personalised support recommendations.
+
+![Individual Prediction - 1](screenshots/individual-prediction-1.png)
+
+![Individual Prediction - 2](screenshots/individual-prediction-2.png)
+
+### 3. Bulk Prediction
+
+Upload a CSV file containing multiple student records and generate predictions for multiple students.
+
+![Bulk Prediction - 1](screenshots/bulk-prediction-1.png)
+
+![Bulk Prediction - 2](screenshots/bulk-prediction-2.png)
+
+### 4. Model Insights
+
+Explore model evaluation metrics, feature importance and the confusion matrix.
+
+![Model Insights](screenshots/model-insights-1.png)
+
+### 5. About Project
+
+View project objectives, dataset information, methodology and limitations.
+
+![About Project](screenshots/about-project-1.png)
+
 
 ## 🧠 Machine Learning Approach
 
@@ -225,14 +263,22 @@ early-dropout-risk-prediction/
 │   ├── iti_xgboost_classification_report.txt
 │   └── iti_xgboost_confusion_matrix.csv
 │
+├── screenshots/
+│   ├── dashboard-1.png
+│   ├── individual-prediction-1.png
+│   ├── individual-prediction-2.png
+│   ├── bulk-prediction-1.png
+│   ├── bulk-prediction-2.png
+│   ├── model-insights-1.png
+│   └── about-project-1.png
+│
 ├── src/
 │   ├── iti_xgboost_app.py
 │   └── train_iti_xgboost.py
 │
 ├── .gitignore
 ├── requirements.txt
-└── README.md
-```
+└── README.md```
 
 ---
 
@@ -293,7 +339,7 @@ Deployment workflow:
 3. Select `src/iti_xgboost_app.py` as the main application file.
 4. Deploy the application.
 
-**Live Application:** Coming soon.
+**Live Application:** [Early Dropout & At-Risk Student Prediction System](https://early-dropout-risk-prediction-4pxpacjsupneh6an5qe6ho.streamlit.app/)
 
 ---
 
