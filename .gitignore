@@ -26,3 +26,5 @@ src/*
 !src/train_iti_xgboost.py
 
 *.lnk
+
+main.py
