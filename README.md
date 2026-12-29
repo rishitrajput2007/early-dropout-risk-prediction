@@ -59,33 +59,33 @@ An overview of dataset statistics, student outcomes and important project inform
 
 Enter student information to estimate dropout probability and view the assessment.
 
-![Individual Prediction](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/individual-prediction-1.png)
+![Individual Prediction](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/Individual-Assessment-1.png)
 
 Additional view of the individual assessment and recommendations.
 
-![Individual Prediction Results](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/individual-prediction-2.png)
+![Individual Prediction Results](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/Individual-Assessment-2.png)
 
 ### 3. Bulk Student Prediction
 
 Upload a CSV file containing multiple student records and generate predictions.
 
-![Bulk Prediction Upload](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/bulk-prediction-1.png)
+![Bulk Prediction Upload](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/Bulk-Assessment-1.png)
 
 View prediction results and export the processed records.
 
-![Bulk Prediction Results](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/bulk-prediction-2.png)
+![Bulk Prediction Results](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/Bulk-Assessment-2.png)
 
 ### 4. Model Insights
 
 Explore model evaluation metrics, feature importance and the confusion matrix.
 
-![Model Insights](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/model-insights-1.png)
+![Model Insights](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/Model-performance.png)
 
 ### 5. Project Information
 
 Learn about the project objectives, dataset, methodology and limitations.
 
-![About Project](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/about-project-1.png)
+![About Project](https://raw.githubusercontent.com/rishitrajput2007/early-dropout-risk-prediction/main/screenshots/project-info.png)
 
 ---
 
