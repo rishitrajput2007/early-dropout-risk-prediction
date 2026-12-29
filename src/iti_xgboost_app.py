@@ -2,6 +2,8 @@ from pathlib import Path
 import json
 import joblib
 import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(page_title="Student Success | Early Warning Dashboard", page_icon="🎓", layout="wide")
@@ -14,48 +16,18 @@ METRICS_PATH = BASE_DIR / "reports" / "iti_xgboost_metrics.json"
 IMPORTANCE_PATH = BASE_DIR / "reports" / "iti_xgboost_feature_importance.csv"
 REPORT_PATH = BASE_DIR / "reports" / "iti_xgboost_classification_report.txt"
 
+# Colours come from .streamlit/config.toml. This CSS only styles our own HTML
+# and inherits the theme's text colour, so it works in light and dark.
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-:root{--purple:#6558e8;--purple2:#8175ff;--ink:#202039;--muted:#85849c;--line:#e9e8f2;--surface:#fff}
-html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
-.stApp{background:#f5f5fb;color:var(--ink)}
-.block-container{max-width:1500px;padding:1.45rem 2rem 2.4rem}
-[data-testid="stSidebar"]{background:linear-gradient(180deg,#6257df 0%,#5549ce 100%);min-width:250px}
-[data-testid="stSidebar"] *{color:#fff}
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p{color:#f0efff}
-[data-testid="stSidebar"] hr{border-color:#ffffff35}
-[data-testid="stSidebar"] [data-testid="stRadio"] label{padding:.55rem .7rem;border-radius:10px}
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover{background:#ffffff20}
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"]{color:#dedcff!important}
-h1,h2,h3{font-family:Manrope,sans-serif!important;letter-spacing:-.035em;color:#25243e}
-h1{font-size:2rem!important}
-[data-testid="stMetric"]{background:#fff;border:1px solid #eeedf5;border-radius:17px;padding:17px 19px;box-shadow:0 8px 24px #27204a0a;min-height:120px}
-[data-testid="stMetricLabel"]{color:#85849c!important;font-weight:600}
-[data-testid="stMetricValue"]{color:#292744!important;font-weight:800}
-[data-testid="stMetricDelta"]{font-size:.76rem}
-[data-testid="stForm"],[data-testid="stFileUploader"],[data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border:1px solid #ecebf4;border-radius:16px}
-[data-testid="stForm"]{padding:1.15rem}
-[data-testid="stFileUploader"]{padding:.7rem}
-.hero{background:linear-gradient(115deg,#29254c 0%,#4b3e91 58%,#7665e9 100%);border-radius:22px;padding:2rem 2.2rem;color:#fff;margin:.1rem 0 1.35rem;box-shadow:0 14px 35px #4c3d9a24}
-.kicker{color:#c9c3ff;text-transform:uppercase;font-size:.72rem;font-weight:800;letter-spacing:.16em;margin-bottom:.65rem}
-.hero h1{color:#fff!important;font-size:clamp(2rem,3.6vw,2.8rem)!important;line-height:1.12;font-weight:800;max-width:760px;margin:0 0 .7rem}
-.hero p{color:#e5e1ff;font-size:.96rem;line-height:1.65;max-width:760px;margin-bottom:.9rem}
-.chip{display:inline-block;border:1px solid #ffffff40;background:#ffffff18;color:#fff;border-radius:99px;padding:.34rem .7rem;font-size:.73rem;font-weight:700;margin:.2rem .25rem 0 0}
-.eyebrow{color:#7165db;text-transform:uppercase;letter-spacing:.13em;font-size:.7rem;font-weight:800;margin-bottom:.2rem}
-.note{color:#85849c;font-size:.88rem;margin-top:-.25rem;margin-bottom:1rem}
-.tile{background:#fff;border:1px solid #ecebf4;border-radius:16px;padding:1.05rem;min-height:135px;box-shadow:0 7px 20px #27204a08}
-.tile-icon{font-size:1.45rem;margin-bottom:.45rem;color:#7064df}
-.tile-title{font-size:.98rem;font-weight:800;color:#292744;margin-bottom:.3rem}
-.tile-copy{font-size:.83rem;line-height:1.5;color:#85849c}
-.info{background:#f0efff;border:1px solid #dfdcff;border-radius:12px;padding:.9rem 1rem;color:#51469f;font-size:.87rem;line-height:1.55}
-.warn{background:#fff8e9;border:1px solid #f3e1b8;border-radius:12px;padding:.9rem 1rem;color:#76551a;font-size:.86rem;line-height:1.55}
-.footer{text-align:center;color:#9998aa;font-size:.74rem;padding:1.2rem 0 .2rem}
-div.stButton>button,div.stFormSubmitButton>button,[data-testid="stDownloadButton"]>button,.stLinkButton>a{border-radius:11px!important;font-weight:750!important;min-height:2.65rem!important}
-div.stButton>button[kind="primary"],div.stFormSubmitButton>button[kind="primary"],[data-testid="stDownloadButton"]>button,.stLinkButton>a{background:#6558e8!important;border:1px solid #6558e8!important;color:#fff!important}
-div.stButton>button:hover,div.stFormSubmitButton>button:hover,[data-testid="stDownloadButton"]>button:hover,.stLinkButton>a:hover{background:#5145cb!important;border-color:#5145cb!important;color:#fff!important}
-[data-testid="stTabs"] button[aria-selected="true"]{color:#6558e8!important}
-#MainMenu,footer{visibility:hidden}
+.block-container{max-width:1280px;padding-top:3.5rem}
+.hero{background:linear-gradient(115deg,#29254c,#4b3e91 60%,#6a59de);border-radius:20px;padding:2rem 2.2rem;margin-bottom:1.4rem}
+.hero h1,.hero p{color:#fff!important}
+.hero h1{line-height:1.12;padding:0 0 .7rem}
+.tile,.info,.warn{border:1px solid rgba(128,120,200,.35);border-radius:14px;padding:1rem 1.1rem;background:rgba(108,95,240,.08);line-height:1.55;margin-bottom:.6rem}
+.tile{min-height:130px}
+.warn{background:rgba(230,160,30,.12);border-color:rgba(230,160,30,.45)}
+.footer{text-align:center;opacity:.7;font-size:.78rem;padding-top:1.5rem}
 </style>
 """, unsafe_allow_html=True)
 
@@ -130,28 +102,54 @@ def support_actions(student):
             items.append((title, message))
     return items or [("Continue monitoring", "Continue routine academic monitoring, mentoring and periodic progress reviews.")]
 
-def page_header(kicker, title, description):
-    st.markdown(f'<div class="eyebrow">{kicker}</div>', unsafe_allow_html=True)
+def page_header(title, description):
     st.title(title)
-    st.markdown(f'<div class="note">{description}</div>', unsafe_allow_html=True)
+    st.caption(description)
+
+def style_chart(fig, height=340):
+    fig.update_layout(height=height, margin=dict(l=10, r=10, t=30, b=10), showlegend=False,
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+    st.plotly_chart(fig, theme="streamlit", width="stretch")
 
 def show_result(student, probability):
     label = predict_label(probability)
-    a,b,c = st.columns(3)
-    a.metric("Estimated dropout probability", f"{probability:.1%}")
-    b.metric("Model classification", label)
-    c.metric("Validation threshold", f"{THRESHOLD:.1%}")
-    st.progress(float(max(0,min(1,probability))))
-    if label == "Dropout":
-        st.warning("The estimate is at or above the model threshold. Review the student's circumstances and consider supportive follow-up.")
-    else:
-        st.success("The estimate is below the model threshold. Continue routine academic monitoring.")
-    st.caption("This is a model estimate, not a confirmed student outcome.")
-    st.markdown("### Suggested support actions")
-    for title, message in support_actions(student):
+    left, right = st.columns([1, 1])
+    with left:
+        gauge = go.Figure(go.Indicator(mode="gauge+number", value=probability * 100,
+            number={"suffix": "%", "valueformat": ".1f"},
+            gauge={"axis": {"range": [0, 100]}, "bar": {"color": "#7669f0"},
+                   "threshold": {"line": {"color": "#f59e0b", "width": 4}, "value": THRESHOLD * 100}}))
+        style_chart(gauge, 260)
+        st.caption(f"Orange marker: model threshold ({THRESHOLD:.1%})")
+    with right:
+        st.metric("Model classification", label, border=True)
+        if label == "Dropout":
+            st.warning("At or above the model threshold. Review the student's circumstances and consider supportive follow-up.")
+        else:
+            st.success("Below the model threshold. Continue routine academic monitoring.")
+        st.caption("This is a model estimate, not a confirmed student outcome.")
+    st.subheader("Suggested support actions")
+    st.caption("Simple rules applied to the entered values. They do not explain the model's prediction.")
+    actions = support_actions(student)
+    for title, message in actions:
         with st.container(border=True):
             st.markdown(f"**{title}**")
             st.write(message)
+    report = "\n".join(["STUDENT ASSESSMENT REPORT (research prototype, synthetic training data)",
+        f"Estimated dropout probability: {probability:.1%}", f"Classification: {label}",
+        f"Threshold: {THRESHOLD:.4f}", "", "Inputs:"] + [f"- {k}: {student[k]}" for k in FEATURES]
+        + ["", "Suggested support actions (rule based):"] + [f"- {t}: {m}" for t, m in actions]
+        + ["", "Requires human review. Not for decisions about a student on its own."])
+    st.download_button("Download assessment report", report, "assessment_report.txt", "text/plain", on_click="ignore")
+
+def set_theme(mode):
+    # Streamlit has no Python call for this. It stores the choice in the browser
+    # (tested on streamlit 1.69), so write it there and reload the page.
+    st.query_params["page"] = st.session_state.get("nav", "Overview")
+    st.html(f"""<script>
+    localStorage.setItem("stActiveTheme-" + window.location.pathname + "-v2", JSON.stringify("{mode}"));
+    window.location.reload();
+    </script>""", unsafe_allow_javascript=True)
 
 def navigate(name):
     st.session_state["nav"] = name
@@ -165,15 +163,16 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
     st.markdown("---")
-    st.caption("APPEARANCE")
-    if "dark_mode" not in st.session_state:
-        st.session_state["dark_mode"] = False
-    st.toggle("Dark mode", key="dark_mode", help="Switch between light and dark appearance.")
     st.caption("WORKSPACE")
+    PAGES = ["Overview","Individual Assessment","Bulk Assessment","Model Performance","Project Information","History","Settings","Help"]
     if "nav" not in st.session_state:
-        st.session_state["nav"] = "Overview"
-    page = st.radio("Navigation", ["Overview","Individual Assessment","Bulk Assessment","Model Performance","Project Information"], key="nav", label_visibility="collapsed",
-                    format_func=lambda x: {"Overview":"⌂   Overview","Individual Assessment":"◎   Individual Assessment","Bulk Assessment":"▤   Bulk Assessment","Model Performance":"▥   Model Performance","Project Information":"ⓘ   Project Information"}.get(x,x))
+        wanted = st.query_params.get("page")
+        st.session_state["nav"] = wanted if wanted in PAGES else "Overview"
+    page = st.radio("Navigation", PAGES, key="nav", label_visibility="collapsed",
+                    format_func=lambda x: {"Overview":"⌂   Overview","Individual Assessment":"◎   Individual Assessment","Bulk Assessment":"▤   Bulk Assessment","Model Performance":"▥   Model Performance","Project Information":"ⓘ   Project Information","History":"↺   History","Settings":"⚙   Settings","Help":"?   Help"}.get(x,x))
+    dark = st.context.theme.type == "dark"
+    if st.button("☀️ Light mode" if dark else "🌙 Dark mode", width="stretch"):
+        set_theme("Light" if dark else "Dark")
     st.markdown("---")
     st.markdown("**MODEL STATUS**")
     st.markdown('<span style="background:#164d4b;color:#9ce8dc;padding:5px 9px;border-radius:20px;font-size:.74rem;font-weight:700">● XGBoost pipeline loaded</span>', unsafe_allow_html=True)
@@ -184,84 +183,58 @@ with st.sidebar:
     st.caption("Academic research prototype")
     st.caption("Synthetic dataset · Not for consequential decisions")
 
-# Apply the selected theme after the sidebar toggle has been rendered.
-if st.session_state.get("dark_mode", False):
-    st.markdown("""
-    <style>
-    .stApp{background:#11101d!important;color:#eeedfa!important}
-    [data-testid="stHeader"]{background:#11101d!important}
-    .block-container h1,.block-container h2,.block-container h3,.block-container p,
-    .block-container li,.block-container label,.block-container [data-testid="stMarkdownContainer"]{color:#eeedfa}
-    [data-testid="stMetric"],[data-testid="stForm"],[data-testid="stFileUploader"],
-    [data-testid="stVerticalBlockBorderWrapper"]{background:#1d1b2d!important;border-color:#343149!important;color:#eeedfa!important}
-    [data-testid="stMetricLabel"],[data-testid="stCaptionContainer"],.note,.tile-copy{color:#aaa7c0!important}
-    [data-testid="stMetricValue"],.tile-title{color:#f6f4ff!important}
-    .tile{background:#1d1b2d!important;border-color:#343149!important}
-    input,textarea,[data-baseweb="select"]>div{background:#27243a!important;color:#f6f4ff!important;border-color:#49445f!important}
-    [data-testid="stDataFrame"]{background:#1d1b2d!important}
-    [data-testid="stDataFrame"] *{color:#eeedfa!important}
-    .info{background:#292444!important;border-color:#494078!important;color:#d8d1ff!important}
-    .warn{background:#392d1b!important;border-color:#6d542d!important;color:#ffe4ae!important}
-    div.stButton>button,div.stFormSubmitButton>button,[data-testid="stDownloadButton"]>button,.stLinkButton>a{background:#7669f0!important;border-color:#7669f0!important;color:#fff!important}
-    </style>
-    """, unsafe_allow_html=True)
-
 if page == "Overview":
     st.markdown(f"""
     <div class="hero">
-      <div class="kicker">Student success · intelligence dashboard</div>
-      <h1>Early support starts<br>with better insight.</h1>
+            <h1>Early support starts<br>with better insight.</h1>
       <p>Explore student indicators, estimate dropout probability and identify records that may benefit from timely academic or personal support.</p>
-      <span class="chip">XGBoost prediction engine</span>
-      <span class="chip">{len(FEATURES)} input indicators</span>
-      <span class="chip">Individual + bulk assessment</span>
-    </div>
+                      </div>
     """, unsafe_allow_html=True)
 
-    st.markdown('<div class="eyebrow">OVERVIEW</div>', unsafe_allow_html=True)
     st.subheader("Student analytics")
-    st.markdown('<div class="note">Dataset-level indicators from the synthetic training dataset. These are not live institutional counts.</div>', unsafe_allow_html=True)
-
+    st.caption("From the synthetic training dataset. These are not live institutional counts.")
     test_metrics = metrics.get("test_metrics", {})
     roc = test_metrics.get("roc_auc")
     dropout_pct = DROPOUTS / TOTAL if TOTAL else 0
     k1,k2,k3,k4 = st.columns(4)
-    k1.metric("Student records", f"{TOTAL:,}", "Synthetic dataset")
-    k2.metric("Dropout-labelled", f"{DROPOUTS:,}", f"{dropout_pct:.1%} of records")
-    k3.metric("No-dropout labelled", f"{NON_DROPOUTS:,}", f"{1-dropout_pct:.1%} of records")
-    k4.metric("Test ROC-AUC", f"{float(roc):.1%}" if roc is not None else "N/A", "Held-out test split")
+    k1.metric("Student records", f"{TOTAL:,}", border=True, help="Synthetic records")
+    k2.metric("Dropout-labelled", f"{DROPOUTS:,}", border=True, help=f"{dropout_pct:.1%} of records")
+    k3.metric("No-dropout labelled", f"{NON_DROPOUTS:,}", border=True, help=f"{1-dropout_pct:.1%} of records")
+    k4.metric("Test ROC-AUC", f"{float(roc):.1%}" if roc is not None else "N/A", border=True, help="Held-out test split")
 
     st.write("")
     left,right = st.columns([1.55,1])
     with left:
         st.markdown("### Dataset outcome distribution")
         outcome = data[TARGET].astype(str).value_counts().rename_axis("Outcome").reset_index(name="Students")
-        st.bar_chart(outcome.set_index("Outcome"), y="Students", color="#7669e8")
+        fig = px.pie(outcome, names="Outcome", values="Students", hole=.62, color="Outcome",
+                     color_discrete_map={"No": "#14b8a6", "Yes": "#7669f0"})
+        fig.update_traces(textinfo="label+percent+value")
+        style_chart(fig, 300)
         st.caption("Counts reflect the labels in the supplied synthetic dataset.")
     with right:
         st.markdown("### Model snapshot")
         m1,m2 = st.columns(2)
         precision = test_metrics.get("precision_dropout")
         recall = test_metrics.get("recall_dropout")
-        m1.metric("Dropout precision", f"{float(precision):.1%}" if precision is not None else "N/A")
-        m2.metric("Dropout recall", f"{float(recall):.1%}" if recall is not None else "N/A")
+        m1.metric("Dropout precision", f"{float(precision):.1%}" if precision is not None else "N/A", border=True)
+        m2.metric("Dropout recall", f"{float(recall):.1%}" if recall is not None else "N/A", border=True)
         st.markdown('<div class="info"><strong>Decision threshold</strong><br>' + f'{THRESHOLD:.1%}' + '<br><span style="font-size:.8rem">Selected using the validation split.</span></div>', unsafe_allow_html=True)
         st.write("")
-        st.button("View model performance →", use_container_width=True, on_click=navigate, args=("Model Performance",))
+        st.button("View model performance →", width="stretch", on_click=navigate, args=("Model Performance",))
 
     st.write("")
-    st.markdown('<div class="eyebrow">QUICK ACCESS</div>', unsafe_allow_html=True)
     st.subheader("Your workspace")
     x,y,z = st.columns(3)
     with x:
-        st.markdown('<div class="tile"><div class="tile-icon">◎</div><div class="tile-title">Individual assessment</div><div class="tile-copy">Enter one student profile and review the estimated probability with suggested support actions.</div></div>', unsafe_allow_html=True)
-        st.button("Assess a student", type="primary", use_container_width=True, on_click=navigate, args=("Individual Assessment",))
+        st.markdown('<div class="tile"><div style="font-weight:800">Individual assessment</div><div style="opacity:.8">Enter one student profile and review the estimated probability with suggested support actions.</div></div>', unsafe_allow_html=True)
+        st.button("Assess a student", type="primary", width="stretch", on_click=navigate, args=("Individual Assessment",))
     with y:
-        st.markdown('<div class="tile"><div class="tile-icon">▤</div><div class="tile-title">Bulk assessment</div><div class="tile-copy">Upload a student CSV, process multiple records and export the prediction report.</div></div>', unsafe_allow_html=True)
-        st.button("Upload student data", use_container_width=True, on_click=navigate, args=("Bulk Assessment",))
+        st.markdown('<div class="tile"><div style="font-weight:800">Bulk assessment</div><div style="opacity:.8">Upload a student CSV, process multiple records and export the prediction report.</div></div>', unsafe_allow_html=True)
+        st.button("Upload student data", width="stretch", on_click=navigate, args=("Bulk Assessment",))
     with z:
-        st.markdown('<div class="tile"><div class="tile-icon">▥</div><div class="tile-title">Model insights</div><div class="tile-copy">Inspect evaluation metrics, feature importance and the confusion matrix.</div></div>', unsafe_allow_html=True)
-        st.button("Explore model", use_container_width=True, on_click=navigate, args=("Model Performance",))
+        st.markdown('<div class="tile"><div style="font-weight:800">Model insights</div><div style="opacity:.8">Inspect evaluation metrics, feature importance and the confusion matrix.</div></div>', unsafe_allow_html=True)
+        st.button("Explore model", width="stretch", on_click=navigate, args=("Model Performance",))
 
     st.write("")
     st.markdown("### Indicator coverage")
@@ -274,12 +247,12 @@ if page == "Overview":
     ]
     for col,(title,desc) in zip(group_cols,groups):
         with col:
-            st.markdown(f'<div class="tile"><div class="tile-title">{title}</div><div class="tile-copy">{desc}</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="tile"><div style="font-weight:800">{title}</div><div style="opacity:.8">{desc}</div></div>', unsafe_allow_html=True)
 
     st.markdown('<div class="warn"><strong>Research transparency:</strong> This application uses a synthetically generated dataset. Its evaluation scores demonstrate model behaviour on generated data and do not establish real-world predictive accuracy. Predictions require human review and must not be used alone for decisions about students.</div>', unsafe_allow_html=True)
 
 elif page == "Individual Assessment":
-    page_header("PREDICTION WORKSPACE","Individual student assessment","Enter available student indicators to estimate dropout probability.")
+    page_header("Individual student assessment","Enter available student indicators to estimate dropout probability.")
     st.markdown('<div class="info">Complete the fields using information available to your institution. The model uses the same input features used during training.</div>', unsafe_allow_html=True)
     st.write("")
     groups = {
@@ -287,6 +260,9 @@ elif page == "Individual Assessment":
         "Socioeconomic and access":["family_income","financial_aid_status","location_type","distance_to_institute","internet_connectivity_issues","num_siblings","parents_education"],
         "Engagement and personal context":["career_alignment","motivation_score","family_support","stress_levels","part_time_work","teaching_quality_rating","ragging_experience","age","gender"],
     }
+    LABELS = {"attendance_rate":"Attendance (%)","test_scores_avg":"Average test score","tenth_marks":"10th standard marks",
+              "distance_to_institute":"Distance to institute","num_siblings":"Number of siblings","motivation_score":"Motivation (1 to 10)",
+              "teaching_quality_rating":"Teaching quality (1 to 10)","practical_skills_rating":"Practical skills rating"}
     values = {}
     with st.form("individual_assessment"):
         for group, fields in groups.items():
@@ -296,7 +272,7 @@ elif page == "Individual Assessment":
             cols = st.columns(2)
             for i, field in enumerate(fields):
                 with cols[i%2]:
-                    label = field.replace("_"," ").title()
+                    label = LABELS.get(field, field.replace("_"," ").capitalize())
                     if field in CAT:
                         opts = sorted(data[field].dropna().astype(str).unique().tolist()) or ["Unknown"]
                         mode = data[field].dropna().astype(str).mode()
@@ -312,17 +288,23 @@ elif page == "Individual Assessment":
                             values[field] = st.number_input(label,min_value=int(lo),max_value=int(hi),value=max(int(lo),min(int(round(default)),int(hi))),step=1,key=f"ind_{field}")
                         else:
                             values[field] = st.number_input(label,min_value=lo,max_value=hi,value=max(lo,min(default,hi)),step=.5,key=f"ind_{field}")
-        submit = st.form_submit_button("Run individual assessment", type="primary", use_container_width=True)
+        submit = st.form_submit_button("Run individual assessment", type="primary", width="stretch")
     if submit:
         try:
             frame = pd.DataFrame([values])[FEATURES]
-            show_result(values, float(predict_proba(frame)[0]))
+            st.session_state["single"] = (dict(values), float(predict_proba(frame)[0]))
+            p_new = st.session_state["single"][1]
+            st.session_state.setdefault("history", []).append(
+                {"dropout_probability_percent": round(p_new*100, 2), "predicted_outcome": predict_label(p_new), **values})
         except Exception as exc:
             st.error("The assessment could not be completed.")
             st.exception(exc)
+    if "single" in st.session_state:
+        st.caption("Result for the last submitted values.")
+        show_result(*st.session_state["single"])
 
 elif page == "Bulk Assessment":
-    page_header("BATCH PREDICTION WORKSPACE","Bulk student assessment","Process multiple student records and export a structured prediction report.")
+    page_header("Bulk student assessment","Process multiple student records and export a structured prediction report.")
     st.markdown('<div class="info">Download the sample CSV template first. Keep the column names unchanged and provide all required input features. The target column is not required.</div>', unsafe_allow_html=True)
     st.write("")
     st.download_button("↓  Download sample CSV template",data=data[FEATURES].head(10).to_csv(index=False).encode("utf-8"),file_name="student_assessment_template.csv",mime="text/csv",type="primary")
@@ -331,48 +313,71 @@ elif page == "Bulk Assessment":
         try:
             bulk = pd.read_csv(uploaded)
             missing = [f for f in FEATURES if f not in bulk.columns]
+            bad = [] if missing else [f for f in NUM if (pd.to_numeric(bulk[f], errors="coerce").isna() & bulk[f].notna()).any()]
             if missing:
-                st.error("Missing required columns: "+", ".join(missing))
+                st.error("Missing required columns: " + ", ".join(missing))
             elif bulk.empty:
                 st.warning("The uploaded CSV contains no student records.")
+            elif bad:
+                st.error("These columns contain text where numbers are needed: " + ", ".join(bad))
             else:
-                st.markdown("### File preview")
-                st.caption(f"{len(bulk):,} records detected · {len(FEATURES)} required features")
-                st.dataframe(bulk[FEATURES].head(8),use_container_width=True)
-                if st.button("Generate predictions",type="primary",use_container_width=True):
+                blanks = int(bulk[FEATURES].isna().sum().sum())
+                if blanks:
+                    st.warning(f"{blanks} blank cells will be filled by the model's imputer.")
+                unseen = [f for f in CAT if not set(bulk[f].dropna().astype(str)) <= set(data[f].astype(str))]
+                outside = [f for f in NUM if ((pd.to_numeric(bulk[f]) < data[f].min()) | (pd.to_numeric(bulk[f]) > data[f].max())).any()]
+                if unseen or outside:
+                    st.warning("Values not seen in training, so treat results with caution: " + ", ".join(unseen + outside))
+                st.subheader("File preview")
+                st.caption(f"{len(bulk):,} records detected")
+                st.dataframe(bulk.head(st.session_state.get("preview_rows", 8)), width="stretch")
+                if st.button("Generate predictions", type="primary", width="stretch"):
                     probs = predict_proba(bulk[FEATURES].copy())
                     result = bulk.copy()
-                    result["dropout_probability_percent"] = (probs*100).round(2)
-                    result["predicted_outcome"] = [predict_label(p) for p in probs]
+                    result.insert(0, "row_number", range(1, len(result) + 1))
+                    result.insert(1, "dropout_probability_percent", (probs*100).round(2))
+                    result.insert(2, "predicted_outcome", [predict_label(p) for p in probs])
                     result["model_threshold"] = THRESHOLD
-                    result["threshold_status"] = ["At or above model threshold" if p>=THRESHOLD else "Below model threshold" for p in probs]
-                    st.session_state["bulk_results"] = result
-                result = st.session_state.get("bulk_results")
-                if result is not None:
-                    st.divider()
-                    st.markdown("### Assessment summary")
-                    n_drop = int((result["predicted_outcome"]=="Dropout").sum())
-                    a,b,c = st.columns(3)
-                    a.metric("Records processed",f"{len(result):,}")
-                    b.metric("At/above threshold",f"{n_drop:,}")
-                    c.metric("Below threshold",f"{len(result)-n_drop:,}")
-                    st.markdown("### Prediction results")
-                    st.dataframe(result,use_container_width=True)
-                    st.bar_chart(result["predicted_outcome"].value_counts(),color="#0d9488")
-                    st.download_button("↓  Download prediction report",data=result.to_csv(index=False).encode("utf-8"),file_name="student_dropout_prediction_report.csv",mime="text/csv",type="primary")
-                    st.caption("Threshold categories are prompts for supportive review, not confirmed outcomes.")
+                    st.session_state["bulk_results"] = (uploaded.file_id, result)
+                saved = st.session_state.get("bulk_results")
+                if saved and saved[0] == uploaded.file_id:
+                    result = saved[1]
+                    n_drop = int((result["predicted_outcome"] == "Dropout").sum())
+                    st.subheader("Assessment summary")
+                    a, b, c = st.columns(3)
+                    a.metric("Records processed", f"{len(result):,}", border=True)
+                    b.metric("Need further review", f"{n_drop:,}", border=True)
+                    c.metric("Below threshold", f"{len(result)-n_drop:,}", border=True)
+                    fig = px.histogram(result, x="dropout_probability_percent", nbins=20, color_discrete_sequence=["#7669f0"],
+                                       labels={"dropout_probability_percent": "Dropout probability (%)"})
+                    fig.add_vline(x=THRESHOLD*100, line_dash="dash", line_color="#f59e0b")
+                    style_chart(fig, 260)
+                    st.subheader("Prediction results")
+                    f1, f2, f3 = st.columns(3)
+                    outcomes = f1.multiselect("Predicted outcome", ["Dropout", "No Dropout"], ["Dropout", "No Dropout"])
+                    low, high = f2.slider("Probability range (%)", 0, 100, (0, 100))
+                    row = f3.text_input("Find row number")
+                    view = result[result["predicted_outcome"].isin(outcomes) & result["dropout_probability_percent"].between(low, high)]
+                    if row.strip():
+                        view = view[view["row_number"].astype(str) == row.strip()]
+                    view = view.sort_values("dropout_probability_percent", ascending=False)
+                    st.dataframe(view, width="stretch", hide_index=True, column_config={
+                        "dropout_probability_percent": st.column_config.ProgressColumn("Dropout probability", min_value=0, max_value=100, format="%.1f%%")})
+                    d1, d2 = st.columns(2)
+                    d1.download_button("Download full report", result.to_csv(index=False).encode(), "student_dropout_prediction_report.csv", "text/csv", type="primary", on_click="ignore")
+                    d2.download_button("Download filtered rows", view.to_csv(index=False).encode(), "filtered_predictions.csv", "text/csv", on_click="ignore")
         except Exception as exc:
             st.error("Unable to process the uploaded CSV.")
             st.exception(exc)
 
 elif page == "Model Performance":
-    page_header("MODEL EVALUATION","Model performance & insights","Review the saved evaluation results from the held-out test dataset.")
+    page_header("Model performance & insights","Review the saved evaluation results from the held-out test dataset.")
     test = metrics.get("test_metrics",{})
     keys = [("Accuracy","accuracy"),("Dropout precision","precision_dropout"),("Dropout recall","recall_dropout"),("Dropout F1 score","f1_dropout"),("ROC-AUC","roc_auc"),("PR-AUC","pr_auc_average_precision")]
     cols = st.columns(3)
     for i,(label,key) in enumerate(keys):
         value = test.get(key)
-        cols[i%3].metric(label,f"{float(value):.2%}" if value is not None else "Unavailable")
+        cols[i%3].metric(label,f"{float(value):.2%}" if value is not None else "Unavailable", border=True)
     st.caption("These metrics are from the synthetic dataset's held-out test split; they do not establish real-world performance.")
     st.divider()
     split = metrics.get("split",{})
@@ -389,9 +394,10 @@ elif page == "Model Performance":
         st.markdown("### Feature importance")
         if not importance.empty and {"feature","importance"}.issubset(importance.columns):
             top = importance.sort_values("importance",ascending=False).head(12)
-            st.bar_chart(top.sort_values("importance").set_index("feature")[["importance"]],color="#0d9488")
+            style_chart(px.bar(top.sort_values("importance").assign(feature=lambda d: d["feature"].str.replace(r"^(numeric|categorical)__", "", regex=True).str.replace("_", " ")), x="importance", y="feature", orientation="h",
+                               color_discrete_sequence=["#14b8a6"]), 420)
             with st.expander("View complete feature importance table"):
-                st.dataframe(importance.sort_values("importance",ascending=False),use_container_width=True)
+                st.dataframe(importance.sort_values("importance",ascending=False),width="stretch")
         else:
             st.info("Feature importance report is unavailable.")
     with right:
@@ -400,7 +406,10 @@ elif page == "Model Performance":
         labels = metrics.get("confusion_matrix_labels",["No Dropout","Dropout"])
         if matrix:
             matrix_df = pd.DataFrame(matrix,index=[f"Actual · {v}" for v in labels],columns=[f"Predicted · {v}" for v in labels])
-            st.dataframe(matrix_df,use_container_width=True)
+            fig = px.imshow(matrix_df, text_auto=True, color_continuous_scale=["#2f2a68", "#7669f0"])
+            fig.update_coloraxes(showscale=False)
+            fig.update_traces(textfont_color="white")
+            style_chart(fig, 420)
             st.caption("Rows are actual labels; columns are predicted labels.")
         else:
             st.info("Confusion matrix data is unavailable.")
@@ -410,7 +419,7 @@ elif page == "Model Performance":
     st.markdown('<div class="warn"><strong>Interpretation note:</strong> Feature importance describes how the model uses variables; it does not establish causation. Synthetic data may create patterns that inflate scores compared with real-world data.</div>',unsafe_allow_html=True)
 
 elif page == "Project Information":
-    page_header("PROJECT DOCUMENTATION","About this project","Purpose, methodology, technology stack and research limitations.")
+    page_header("About this project","Purpose, methodology, technology stack and research limitations.")
     st.markdown("### Project objective")
     st.write("The Early Dropout & At-Risk Student Prediction System is an academic machine-learning prototype designed to estimate dropout probability from academic, socioeconomic, engagement and personal indicators. It also presents possible support actions for human review.")
     st.markdown("### How the system works")
@@ -452,7 +461,7 @@ elif page == "Project Information":
         "Open deployed application",
         "https://early-dropout-risk-prediction-4pxpacjsupneh6an5qe6ho.streamlit.app/",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     )
     st.markdown(
         '<div class="info"><strong>Operational checks:</strong> keep the model, '
@@ -464,5 +473,45 @@ elif page == "Project Information":
 
     st.markdown("### Intended use")
     st.write("The intended concept is to help educators identify records that may deserve further review and supportive intervention. A prediction is not a diagnosis, a judgement about a student, or a confirmed future outcome.")
+
+elif page == "History":
+    page_header("Assessment history", "Individual assessments run in this browser session. Reloading or changing theme clears it.")
+    history = st.session_state.get("history", [])
+    if not history:
+        st.info("No assessments yet. Run one from Individual Assessment.")
+    else:
+        table = pd.DataFrame(history)
+        st.dataframe(table, width="stretch", hide_index=True)
+        st.download_button("Download history", table.to_csv(index=False).encode(), "assessment_history.csv", "text/csv", on_click="ignore")
+
+elif page == "Settings":
+    page_header("Settings", "Appearance, display preferences and session data.")
+    with st.container(border=True):
+        st.subheader("Appearance")
+        st.caption("Changing the theme reloads the page and clears this session's results and history.")
+        for col, (text, mode) in zip(st.columns(3), [("Light", "Light"), ("Dark", "Dark"), ("Match system", "System")]):
+            if col.button(text, width="stretch", key=f"theme_{mode}"):
+                set_theme(mode)
+    with st.container(border=True):
+        st.subheader("Display")
+        rows = st.slider("Rows in bulk file preview", 5, 50, st.session_state.get("preview_rows", 8))
+        st.session_state["preview_rows"] = rows
+    with st.container(border=True):
+        st.subheader("Session data")
+        if st.button("Clear results and history"):
+            for k in ("single", "history", "bulk_results"):
+                st.session_state.pop(k, None)
+            st.success("Session results cleared.")
+
+elif page == "Help":
+    page_header("Help", "Common questions about using the dashboard.")
+    for question, answer in [
+        ("How do I assess one student?", "Open Individual Assessment, fill in the fields and run the assessment."),
+        ("What should my CSV contain?", "Use the template on Bulk Assessment and keep its column names."),
+        ("What does the threshold mean?", f"Probabilities of {THRESHOLD:.1%} or higher are classified as Dropout."),
+        ("Can I rely on a prediction?", "No. This is a research prototype trained on synthetic data, so every result needs human review."),
+    ]:
+        with st.expander(question):
+            st.write(answer)
 
 st.markdown('<div class="footer">STUDENT SUCCESS · EARLY WARNING ANALYTICS<br>Academic AI/ML prototype · XGBoost · Synthetic dataset</div>',unsafe_allow_html=True)
